@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'profile.title' | translate }} - Admin Dashboard{% endblock %}
+
+{% block page_title %}{{ 'profile.title' | translate }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Success Message -->
+    {% if request.query_params.get('updated') == 'true' %}
+    <div class="bg-green-50 border border-green-200 rounded-md p-4">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div class="ml-3">
+                <p class="text-sm font-medium text-green-800">{{ 'profile.preferences_saved' | translate }}</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900">{{ 'profile.title' | translate }}</h2>
+            <p class="mt-1 text-sm text-gray-500">{{ 'profile.manage_profile' | translate }}</p>
+        </div>
+    </div>
+
+    <!-- Organization Information Card -->
+    <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+        <div class="px-4 py-5 sm:px-6">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">{{ 'profile.organization_info' | translate }}</h3>
+            <p class="mt-1 max-w-2xl text-sm text-gray-500">{{ 'profile.organization_details' | translate }}</p>
+        </div>
+        <div class="border-t border-gray-200">
+            <dl>
+                <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                    <dt class="text-sm font-medium text-gray-500">{{ 'profile.fields.organization_name' | translate }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                        {{ current_organization.companyname if current_organization and current_organization.companyname else ('profile.fields.not_specified' | translate) }}
+                    </dd>
+                </div>
+                <div class="bg-white px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                    <dt class="text-sm font-medium text-gray-500">{{ 'profile.fields.email_address' | translate }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                        {{ user.email if user else ('profile.fields.not_specified' | translate) }}
+                    </dd>
+                </div>
+                <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                    <dt class="text-sm font-medium text-gray-500">{{ 'profile.fields.company_name' | translate }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                        {% if current_organization and current_organization.companyname %}{{ current_organization.companyname }}{% else %}{{ 'profile.fields.not_specified' | translate }}{% endif %}
+                    </dd>
+                </div>
+                <div class="bg-white px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                    <dt class="text-sm font-medium text-gray-500">{{ 'profile.fields.status' | translate }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                        {% set status = current_organization.status if current_organization and current_organization.status else 'active' %}
+                        {% if status == 'active' %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                {{ 'status.active' | translate }}
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                {{ status|title }}
+                            </span>
+                        {% endif %}
+                    </dd>
+                </div>
+                <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                    <dt class="text-sm font-medium text-gray-500">{{ 'profile.fields.phone_number' | translate }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                        {% if current_organization and current_organization.phonenumber %}{{ current_organization.phonenumber }}{% else %}{{ 'profile.fields.not_specified' | translate }}{% endif %}
+                    </dd>
+                </div>
+                <div class="bg-white px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                    <dt class="text-sm font-medium text-gray-500">{{ 'profile.fields.address' | translate }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                        {% if current_organization and current_organization.address %}
+                            {{ current_organization.address }}{% if current_organization.city %}, {{ current_organization.city }}{% endif %}{% if current_organization.state %}, {{ current_organization.state }}{% endif %}{% if current_organization.country %}, {{ current_organization.country }}{% endif %}
+                        {% else %}
+                            {{ 'profile.fields.not_specified' | translate }}
+                        {% endif %}
+                    </dd>
+                </div>
+                <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                    <dt class="text-sm font-medium text-gray-500">{{ 'profile.fields.created' | translate }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                        {% if current_organization and current_organization.date_created %}{{ current_organization.date_created.strftime('%B %d, %Y') }}{% else %}{{ current_organization.created_at.strftime('%B %d, %Y') if current_organization else ('profile.fields.not_specified' | translate) }}{% endif %}
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+
+    <!-- Account Settings -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Security Settings -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">{{ 'profile.security.title' | translate }}</h3>
+                <div class="mt-2 max-w-xl text-sm text-gray-500">
+                    <p>{{ 'profile.security.description' | translate }}</p>
+                </div>
+                <div class="mt-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-900">{{ 'profile.security.two_factor_auth' | translate }}</h4>
+                            <p class="text-xs text-gray-500">{{ 'profile.security.two_factor_description' | translate }}</p>
+                        </div>
+                        <button class="bg-white py-2 px-3 border border-gray-300 rounded-md shadow-sm text-sm leading-4 font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            {{ 'profile.security.configure' | translate }}
+                        </button>
+                    </div>
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-sm font-medium text-gray-900">{{ 'profile.security.password' | translate }}</h4>
+                                <p class="text-xs text-gray-500">{{ 'profile.security.password_last_changed' | translate }}</p>
+                            </div>
+                            <button class="bg-white py-2 px-3 border border-gray-300 rounded-md shadow-sm text-sm leading-4 font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                {{ 'profile.security.change' | translate }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-sm font-medium text-gray-900">{{ 'profile.security.active_sessions' | translate }}</h4>
+                                <p class="text-xs text-gray-500">{{ 'profile.security.active_sessions_description' | translate }}</p>
+                            </div>
+                            <button class="bg-white py-2 px-3 border border-gray-300 rounded-md shadow-sm text-sm leading-4 font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                {{ 'profile.security.view_all' | translate }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">{{ 'profile.preferences' | translate }}</h3>
+                <div class="mt-2 max-w-xl text-sm text-gray-500">
+                    <p>{{ 'profile.customize_experience' | translate }}</p>
+                </div>
+                <form method="POST" action="/profile">
+                <input type="hidden" name="name" value="{{ user.name if user.name else '' }}">
+                <div class="mt-5 space-y-4">
+                    <div>
+                        <label for="language" class="block text-sm font-medium text-gray-700">{{ 'profile.language' | translate }}</label>
+                        <select id="language" name="language" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm rounded-md">
+                            <option value="en-US" {% if current_lang == 'en-US' or current_lang == 'en' %}selected{% endif %}>{{ 'language.english' | translate }}</option>
+                            <option value="pt-BR" {% if current_lang == 'pt-BR' or current_lang == 'pt' %}selected{% endif %}>Português</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="timezone" class="block text-sm font-medium text-gray-700">{{ 'profile.timezone' | translate }}</label>
+                        <select id="timezone" name="timezone" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm rounded-md">
+                            {% for tz in timezones %}
+                            <option value="{{ tz }}" {% if preferences and preferences.timezone == tz %}selected{% endif %}>{{ tz }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="flex items-center">
+                        <input id="billing-emails" name="billing-emails" type="checkbox" {% if not preferences or preferences.billing_emails %}checked{% endif %} class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
+                        <label for="billing-emails" class="ml-2 block text-sm text-gray-900">
+                            {{ 'profile.billing_emails' | translate }}
+                        </label>
+                    </div>
+                    <div class="flex items-center">
+                        <input id="support-emails" name="support-emails" type="checkbox" {% if not preferences or preferences.support_emails %}checked{% endif %} class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
+                        <label for="support-emails" class="ml-2 block text-sm text-gray-900">
+                            {{ 'profile.support_emails' | translate }}
+                        </label>
+                    </div>
+                </div>
+                <div class="mt-5">
+                    <button type="submit" class="bg-primary-600 border border-transparent rounded-md shadow-sm py-2 px-4 inline-flex justify-center text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        {{ 'profile.save_preferences' | translate }}
+                    </button>
+                </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Profile page loaded');
+});
+</script>
+{% endblock %}

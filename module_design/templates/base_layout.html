@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" data-theme="{{ theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %}</title>
+
+    <!--
+    CSS Files:
+    - tailwind.css: Production Tailwind CSS (~36KB)
+    - dashboard.css: Custom components (stats cards, badges, etc.)
+    -->
+    <link rel="stylesheet" href="/static/css/tailwind.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+
+    <!--
+    Theme Initialization (CRITICAL - Prevents Flash of Unstyled Content):
+    This script MUST run BEFORE body renders to prevent FOUC.
+    Reads theme from data-theme attribute (set by server) and applies .dark class.
+    -->
+    <script>
+        const theme = document.documentElement.getAttribute('data-theme') || 'auto';
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else if (theme === 'auto') {
+            // Auto mode: Check system preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+    </script>
+
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen">
+    <!--
+    Navigation Bar:
+    - Responsive header with logo, navigation, and user menu
+    - Theme toggle button (light/dark/auto)
+    - Language switcher (en-US/pt-BR)
+    -->
+    <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo / Module Name -->
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center space-x-3">
+                        <!-- Optional: Add logo image here -->
+                        <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">
+                            Your Module
+                        </h1>
+                    </a>
+                </div>
+
+                <!-- Right side: Theme toggle, Language switcher, User menu -->
+                <div class="flex items-center space-x-4">
+                    <!-- Theme toggle button -->
+                    <button
+                        onclick="window.PreferencesAPI.cycleTheme()"
+                        class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                        title="Toggle theme (Light / Dark / Auto)"
+                    >
+                        <!-- Light mode icon (sun) -->
+                        <svg id="theme-icon-light" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/>
+                        </svg>
+
+                        <!-- Dark mode icon (moon) -->
+                        <svg id="theme-icon-dark" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+                        </svg>
+
+                        <!-- Auto mode icon (sun + moon) -->
+                        <svg id="theme-icon-auto" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" opacity="0.5"/>
+                        </svg>
+                    </button>
+
+                    <!-- Language dropdown -->
+                    <div class="relative" id="language-dropdown">
+                        <button
+                            onclick="window.PreferencesAPI.toggleLanguageDropdown()"
+                            class="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                        >
+                            <!-- Globe icon -->
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+                            </svg>
+
+                            <!-- Current language name -->
+                            <span id="current-lang" class="text-sm font-medium">English</span>
+
+                            <!-- Dropdown arrow -->
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+
+                        <!-- Dropdown menu -->
+                        <div
+                            id="language-menu"
+                            class="hidden absolute right-0 mt-2 w-48 rounded-lg shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 z-50"
+                        >
+                            <div class="py-1" role="menu">
+                                <button
+                                    onclick="window.PreferencesAPI.changeLanguageAuthenticated('en-US')"
+                                    class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
+                                >
+                                    <span>🇺🇸</span>
+                                    <span>English (US)</span>
+                                </button>
+                                <button
+                                    onclick="window.PreferencesAPI.changeLanguageAuthenticated('pt-BR')"
+                                    class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
+                                >
+                                    <span>🇧🇷</span>
+                                    <span>Português (BR)</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User menu (optional - customize as needed) -->
+                    <div class="flex items-center space-x-2 pl-4 border-l border-gray-200 dark:border-gray-700">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">
+                            {{ user.name if user else 'Guest' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main content area -->
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        {% block content %}
+        <!-- Page content goes here -->
+        {% endblock %}
+    </main>
+
+    <!-- Footer (optional) -->
+    <footer class="mt-12 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <p class="text-center text-sm text-gray-600 dark:text-gray-400">
+                © 2024 Your Module. All rights reserved.
+            </p>
+        </div>
+    </footer>
+
+    <!--
+    JavaScript Files:
+    - HTMX: HTML-over-the-wire library (from CDN)
+    - preferences.js: Theme & language management
+    - dashboard.js: Dashboard utilities & helpers
+    -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="/static/js/preferences.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+
+    <!--
+    Initialize Preferences:
+    - Apply theme from cookie
+    - Update theme icon display
+    - Initialize language display
+    -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize preferences (reads cookies, updates UI)
+            window.PreferencesAPI.initAuthenticatedPreferences();
+        });
+    </script>
+
+    {% block scripts %}
+    <!-- Page-specific JavaScript goes here -->
+    {% endblock %}
+</body>
+</html>

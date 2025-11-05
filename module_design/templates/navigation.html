@@ -1,0 +1,324 @@
+<!--
+Navigation Component
+Purpose: Reusable sidebar navigation for external modules
+Features:
+- Active/inactive menu item states
+- Icons for visual hierarchy
+- Dark mode support
+- Responsive (mobile collapsible)
+- Modular (can be included in any template)
+
+Usage in Jinja2:
+{% include 'navigation.html' %}
+
+Usage in EJS:
+<%- include('navigation') %>
+
+Active State Logic:
+- Add 'active' class to current page menu item
+- Or use JavaScript to detect current URL and highlight
+-->
+
+<!-- Sidebar Navigation -->
+<aside class="fixed left-0 top-16 bottom-0 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 overflow-y-auto z-30 transition-transform duration-300 ease-in-out" id="sidebar">
+    <nav class="p-4 space-y-2">
+        <!-- Dashboard Home -->
+        <a href="/" class="nav-item active">
+            <!-- Dashboard Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+            </svg>
+            <span>{{ 'nav.dashboard' | translate }}</span>
+        </a>
+
+        <!-- Services -->
+        <a href="/services" class="nav-item">
+            <!-- Services Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+            </svg>
+            <span>{{ 'nav.services' | translate }}</span>
+        </a>
+
+        <!-- Users (Admin Only) -->
+        <a href="/users" class="nav-item" id="nav-users">
+            <!-- Users Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <span>{{ 'nav.users' | translate }}</span>
+        </a>
+
+        <!-- Billing -->
+        <a href="/billing" class="nav-item">
+            <!-- Billing Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span>{{ 'nav.billing' | translate }}</span>
+        </a>
+
+        <!-- Reports -->
+        <a href="/reports" class="nav-item">
+            <!-- Reports Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span>{{ 'nav.reports' | translate }}</span>
+        </a>
+
+        <!-- Settings -->
+        <a href="/settings" class="nav-item">
+            <!-- Settings Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <span>{{ 'nav.settings' | translate }}</span>
+        </a>
+
+        <!-- Divider -->
+        <hr class="border-gray-200 dark:border-gray-700 my-4">
+
+        <!-- Help & Support -->
+        <a href="/help" class="nav-item">
+            <!-- Help Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span>{{ 'nav.help' | translate }}</span>
+        </a>
+
+        <!-- Documentation -->
+        <a href="/docs" class="nav-item">
+            <!-- Documentation Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            <span>{{ 'nav.documentation' | translate }}</span>
+        </a>
+    </nav>
+
+    <!-- Mobile Toggle Button (Hidden on desktop) -->
+    <button
+        id="mobile-sidebar-toggle"
+        class="fixed bottom-4 right-4 lg:hidden bg-primary-600 hover:bg-primary-700 text-white p-3 rounded-full shadow-lg z-50"
+        onclick="toggleSidebar()"
+    >
+        <!-- Menu Icon -->
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+    </button>
+</aside>
+
+<!-- Sidebar Overlay (Mobile Only) -->
+<div
+    id="sidebar-overlay"
+    class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden lg:hidden"
+    onclick="toggleSidebar()"
+></div>
+
+<!--
+CSS Styles for Navigation Items
+Add this to your dashboard.css or include in <style> tag
+-->
+<style>
+/* Navigation Item Base Styles */
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    color: #6b7280; /* gray-600 */
+    transition: all 0.2s ease-in-out;
+    text-decoration: none;
+}
+
+.dark .nav-item {
+    color: #9ca3af; /* gray-400 */
+}
+
+/* Hover State */
+.nav-item:hover {
+    background-color: #f3f4f6; /* gray-100 */
+    color: #111827; /* gray-900 */
+}
+
+.dark .nav-item:hover {
+    background-color: #374151; /* gray-700 */
+    color: #f9fafb; /* gray-50 */
+}
+
+/* Active State */
+.nav-item.active {
+    background-color: #dbeafe; /* primary-100 */
+    color: #0284c7; /* primary-600 */
+}
+
+.dark .nav-item.active {
+    background-color: #075985; /* primary-800 */
+    color: #38bdf8; /* primary-400 */
+}
+
+/* Icon Styles */
+.nav-item svg {
+    flex-shrink: 0;
+}
+
+/* Mobile Responsive */
+@media (max-width: 1024px) {
+    #sidebar {
+        transform: translateX(-100%);
+    }
+
+    #sidebar.open {
+        transform: translateX(0);
+    }
+
+    #sidebar-overlay.open {
+        display: block;
+    }
+}
+
+/* Desktop - Always Visible */
+@media (min-width: 1024px) {
+    #sidebar {
+        transform: translateX(0) !important;
+    }
+
+    #mobile-sidebar-toggle {
+        display: none;
+    }
+}
+</style>
+
+<!--
+JavaScript for Mobile Sidebar Toggle
+Include this in your dashboard.js or in <script> tag
+-->
+<script>
+/**
+ * Toggle sidebar visibility on mobile devices
+ */
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+
+    if (sidebar && overlay) {
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('open');
+    }
+}
+
+/**
+ * Highlight active navigation item based on current URL
+ * Call this on page load
+ */
+function highlightActiveNavItem() {
+    const currentPath = window.location.pathname;
+    const navItems = document.querySelectorAll('.nav-item');
+
+    navItems.forEach(item => {
+        // Remove active class from all items
+        item.classList.remove('active');
+
+        // Add active class to matching item
+        const href = item.getAttribute('href');
+        if (href === currentPath || (href !== '/' && currentPath.startsWith(href))) {
+            item.classList.add('active');
+        }
+    });
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+    highlightActiveNavItem();
+
+    // Close sidebar when clicking navigation item on mobile
+    const navItems = document.querySelectorAll('.nav-item');
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            if (window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+        });
+    });
+});
+</script>
+
+<!--
+Translation Keys Required (add to locales/en-US.json and pt-BR.json):
+
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "services": "Services",
+    "users": "Users",
+    "billing": "Billing",
+    "reports": "Reports",
+    "settings": "Settings",
+    "help": "Help & Support",
+    "documentation": "Documentation"
+  }
+}
+
+Portuguese (pt-BR):
+{
+  "nav": {
+    "dashboard": "Painel",
+    "services": "Serviços",
+    "users": "Usuários",
+    "billing": "Faturamento",
+    "reports": "Relatórios",
+    "settings": "Configurações",
+    "help": "Ajuda & Suporte",
+    "documentation": "Documentação"
+  }
+}
+-->
+
+<!--
+Integration Notes:
+
+1. **Active State Management**:
+   - Manually add 'active' class to current page menu item in template
+   - OR use JavaScript highlightActiveNavItem() function
+
+2. **Permission-Based Menu Items**:
+   Python (Jinja2):
+   {% if user.is_admin %}
+   <a href="/users" class="nav-item">...</a>
+   {% endif %}
+
+   Node.js (EJS):
+   <% if (user.isAdmin) { %>
+   <a href="/users" class="nav-item">...</a>
+   <% } %>
+
+3. **Mobile Responsiveness**:
+   - Sidebar hidden by default on mobile (< 1024px)
+   - Toggle button appears in bottom-right
+   - Overlay darkens background when sidebar is open
+
+4. **Dark Mode**:
+   - All colors use Tailwind dark: variants
+   - Automatically responds to .dark class on <html>
+
+5. **Customization**:
+   - Add/remove menu items as needed
+   - Change icons (use https://heroicons.com)
+   - Adjust colors in .nav-item styles
+   - Modify sidebar width (default: w-64 = 256px)
+
+6. **Layout Integration**:
+   Add to base_layout.html:
+   <body>
+     {% include 'navigation.html' %}
+     <main class="ml-64 p-6"> <!-- Add left margin for sidebar -->
+       {% block content %}{% endblock %}
+     </main>
+   </body>
+-->

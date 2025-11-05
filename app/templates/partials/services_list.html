@@ -1,0 +1,45 @@
+<!-- Active Services List Partial -->
+{% for service in services %}
+{% set is_active = service.status == 'active' %}
+<div class="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+    <div class="flex items-center space-x-3">
+        <div class="h-8 w-8 bg-{{ is_active and 'green' or 'gray' }}-100 rounded-lg flex items-center justify-center">
+            <div class="h-3 w-3 rounded-full bg-{{ is_active and 'green' or 'gray' }}-400"></div>
+        </div>
+        <div>
+            <p class="text-sm font-medium text-gray-900">{{ service.name | translate }}</p>
+            {% if service.description %}
+            <p class="text-xs text-gray-500">{{ service.description }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="flex items-center space-x-2">
+        {% if is_active %}
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+            {{ 'status.active' | translate }}
+        </span>
+        <a href="/services/{{ service.id }}"
+           class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">
+            {{ 'common.actions' | translate }}
+        </a>
+        {% else %}
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+            {{ 'sidebar.coming_soon' | translate }}
+        </span>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+
+{% if not services %}
+<div class="text-center py-8">
+    <div class="text-gray-400">
+        <svg class="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+    </div>
+    <h3 class="mt-2 text-sm font-medium text-gray-900">{{ 'services.no_services' | translate }}</h3>
+    <p class="mt-1 text-sm text-gray-500">{{ 'services.no_services_desc' | translate }}</p>
+</div>
+{% endif %}

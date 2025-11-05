@@ -1,0 +1,22 @@
+<!-- Services Navigation Partial -->
+{% for service in services %}
+<div class="service-nav-item" data-service-id="{{ service.id }}" {% if not needs_onboarding %}draggable="true"{% endif %}>
+    <a href="{% if service.status == 'active' and not needs_onboarding %}/services/{{ service.id }}{% else %}#{% endif %}"
+       class="group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors duration-200 {% if service.status == 'active' and not needs_onboarding %}text-gray-700 hover:text-gray-900 hover:bg-gray-100{% else %}text-gray-400 cursor-not-allowed{% endif %}">
+        <div class="mr-3 h-5 w-5 flex items-center justify-center">
+            <div class="h-2 w-2 rounded-full {% if service.status == 'active' and not needs_onboarding %}bg-green-400{% else %}bg-gray-300{% endif %}"></div>
+        </div>
+        <span>{{ service.name | translate }}</span>
+        {% if service.status != 'active' %}
+        <span class="ml-auto text-xs text-gray-400">
+            {{ 'sidebar.coming_soon' | translate }}
+        </span>
+        {% elif needs_onboarding %}
+        <span class="ml-auto text-xs text-gray-400">
+            Setup Required
+        </span>
+        {% endif %}
+    </a>
+</div>
+{% endfor %}
+

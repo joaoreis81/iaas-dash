@@ -1,0 +1,25 @@
+{
+  "name": "intesys-dash",
+  "version": "1.0.0",
+  "description": "Multi-tenant admin dashboard implemented with FastAPI, Keycloak SSO, and SQLModel. It provides organization-scoped user management, granular permissions, invitation flows, and activity logging suitable for compliance-focused environments.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "build:css": "node_modules/.bin/tailwindcss -i ./app/static/css/input.css -o ./app/static/css/tailwind.css --minify",
+    "watch:css": "node_modules/.bin/tailwindcss -i ./app/static/css/input.css -o ./app/static/css/tailwind.css --watch",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@gitlab.7lan.net:services/intesys-apps/intesys-dash.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "tailwindcss": "^3.4.18"
+  }
+}

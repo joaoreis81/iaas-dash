@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang[:2] if current_lang else request.headers.get('accept-language', 'en-US')[:2] }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'activation.title' | translate }}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8" x-data="activationForm()">
+        <div class="sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="flex justify-center">
+                <svg class="h-12 w-12 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+                {{ 'activation.title' | translate }}
+            </h2>
+        </div>
+
+        <!-- Loading State -->
+        <div x-show="loading" class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 text-center">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <p class="mt-4 text-sm text-gray-600">{{ 'common.loading' | translate }}</p>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div x-show="error && !loading" class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+                <div class="rounded-md bg-red-50 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-red-800" x-text="error"></h3>
+                            <div class="mt-4">
+                                <a href="{{ module_base_url }}/auth/login" class="text-sm font-medium text-red-800 hover:text-red-700">
+                                    {{ 'auth.login' | translate }} →
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success State -->
+        <div x-show="success && !loading" class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+                <div class="rounded-md bg-green-50 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-green-800">
+                                {{ 'activation.activation_success' | translate }}
+                            </h3>
+                            <div class="mt-4">
+                                <a href="{{ module_base_url }}/auth/login" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                                    {{ 'email.activation.login_cta' | translate }}
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activation Form -->
+        <div x-show="!loading && !error && !success" class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-gray-900" x-text="welcomeMessage"></h3>
+                    <p class="mt-1 text-sm text-gray-600">
+                        {{ 'activation.instructions' | translate }}
+                    </p>
+                </div>
+
+                <form class="space-y-6" @submit.prevent="submitActivation">
+                    <!-- Email (read-only) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">
+                            Email
+                        </label>
+                        <input type="email"
+                               x-model="invitationData.email"
+                               readonly
+                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-50 text-gray-500 sm:text-sm">
+                    </div>
+
+                    <!-- Full Name -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">
+                            {{ 'activation.full_name' | translate }} *
+                        </label>
+                        <input type="text"
+                               x-model="form.name"
+                               required
+                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                               :placeholder="'{{ activation.full_name_placeholder | translate }}'">
+                    </div>
+
+                    <!-- Timezone -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">
+                            {{ 'activation.timezone' | translate }}
+                        </label>
+                        <select x-model="form.timezone"
+                                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            <option value="UTC">UTC</option>
+                            <option value="America/New_York">America/New York</option>
+                            <option value="America/Chicago">America/Chicago</option>
+                            <option value="America/Denver">America/Denver</option>
+                            <option value="America/Los_Angeles">America/Los Angeles</option>
+                            <option value="America/Sao_Paulo">America/São Paulo</option>
+                            <option value="Europe/London">Europe/London</option>
+                            <option value="Europe/Paris">Europe/Paris</option>
+                            <option value="Europe/Berlin">Europe/Berlin</option>
+                            <option value="Asia/Tokyo">Asia/Tokyo</option>
+                            <option value="Asia/Shanghai">Asia/Shanghai</option>
+                            <option value="Asia/Dubai">Asia/Dubai</option>
+                        </select>
+                    </div>
+
+                    <!-- Language -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">
+                            {{ 'activation.language' | translate }}
+                        </label>
+                        <select x-model="form.language"
+                                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            <option value="en">English</option>
+                            <option value="pt">Português</option>
+                        </select>
+                    </div>
+
+                    <!-- Activation Method -->
+                    <div class="border-t border-gray-200 pt-6">
+                        <h4 class="text-sm font-medium text-gray-900 mb-4">Choose Activation Method</h4>
+
+                        <div class="space-y-4">
+                            <!-- SSO Option -->
+                            <label class="relative flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input type="radio"
+                                           x-model="form.use_sso"
+                                           :value="true"
+                                           class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <span class="font-medium text-gray-900">{{ 'activation.use_sso' | translate }}</span>
+                                    <p class="text-gray-500">Use your company's single sign-on system</p>
+                                </div>
+                            </label>
+
+                            <!-- Password Option -->
+                            <label class="relative flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input type="radio"
+                                           x-model="form.use_sso"
+                                           :value="false"
+                                           class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <span class="font-medium text-gray-900">{{ 'activation.password' | translate }}</span>
+                                    <p class="text-gray-500">Create a password for your account</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Password Fields (shown if not using SSO) -->
+                        <div x-show="form.use_sso === false" class="mt-4 space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">
+                                    {{ 'activation.password' | translate }} *
+                                </label>
+                                <input type="password"
+                                       x-model="form.password"
+                                       :required="!form.use_sso"
+                                       class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                       :placeholder="'{{ activation.password_placeholder | translate }}'">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">
+                                    {{ 'activation.password_confirm' | translate }} *
+                                </label>
+                                <input type="password"
+                                       x-model="passwordConfirm"
+                                       :required="!form.use_sso"
+                                       class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                       :placeholder="'{{ activation.password_confirm_placeholder | translate }}'">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="submit"
+                                :disabled="submitting"
+                                class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50">
+                            <span x-show="!submitting">{{ 'activation.activate_button' | translate }}</span>
+                            <span x-show="submitting">{{ 'common.loading' | translate }}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function activationForm() {
+            return {
+                token: '',
+                loading: true,
+                error: null,
+                success: false,
+                submitting: false,
+                invitationData: {},
+                welcomeMessage: '',
+                passwordConfirm: '',
+                form: {
+                    name: '',
+                    timezone: 'UTC',
+                    language: 'en-US',
+                    password: '',
+                    use_sso: true
+                },
+
+                init() {
+                    // Get token from URL
+                    const urlParts = window.location.pathname.split('/');
+                    this.token = urlParts[urlParts.length - 1];
+                    this.validateToken();
+                },
+
+                async validateToken() {
+                    try {
+                        const response = await fetch(`{{ module_base_url }}/api/v1/auth/activate/${this.token}`);
+
+                        if (!response.ok) {
+                            const error = await response.json();
+                            this.error = error.detail || '{{ activation.token_invalid | translate }}';
+                            this.loading = false;
+                            return;
+                        }
+
+                        const data = await response.json();
+                        this.invitationData = data;
+                        this.welcomeMessage = `{{ activation.welcome | translate }}`.replace('{organization_name}', data.organization_name);
+                        this.loading = false;
+                    } catch (error) {
+                        console.error('Failed to validate token:', error);
+                        this.error = '{{ activation.token_invalid | translate }}';
+                        this.loading = false;
+                    }
+                },
+
+                async submitActivation() {
+                    // Validate password match
+                    if (!this.form.use_sso) {
+                        if (this.form.password.length < 8) {
+                            alert('{{ activation.password_requirements | translate }}');
+                            return;
+                        }
+
+                        if (this.form.password !== this.passwordConfirm) {
+                            alert('{{ activation.password_mismatch | translate }}');
+                            return;
+                        }
+                    }
+
+                    this.submitting = true;
+
+                    try {
+                        const response = await fetch(`{{ module_base_url }}/api/v1/auth/activate/${this.token}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(this.form)
+                        });
+
+                        if (response.ok) {
+                            this.success = true;
+                            // Redirect to login after 2 seconds
+                            setTimeout(() => {
+                                window.location.href = '{{ module_base_url }}/auth/login';
+                            }, 2000);
+                        } else {
+                            const error = await response.json();
+                            alert(error.detail || '{{ activation.activation_error | translate }}');
+                        }
+                    } catch (error) {
+                        console.error('Failed to activate account:', error);
+                        alert('{{ activation.activation_error | translate }}');
+                    } finally {
+                        this.submitting = false;
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

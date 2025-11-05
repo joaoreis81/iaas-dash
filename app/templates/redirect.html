@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirecting...</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex items-center justify-center">
+        <div class="text-center">
+            <div class="inline-block w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full spinner mb-4"></div>
+            <p class="text-lg text-gray-700">Redirecting to dashboard...</p>
+        </div>
+    </div>
+    <script>
+        // Delay redirect by 500ms to ensure session cookie is processed
+        setTimeout(function() {
+            window.location.href = '{{ redirect_url }}';
+        }, 500);
+    </script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!--
+Example Dashboard Page
+Purpose: Comprehensive example showing all UI components in action
+Features:
+- Stats cards with icons
+- Data tables with actions
+- Charts/graphs placeholders
+- Badges and status indicators
+- Action buttons
+- Loading states
+- Dark mode support
+- HTMX integration examples
+
+Usage:
+This template demonstrates how to build a complete dashboard page
+using the module_design component library.
+-->
+
+{% extends "base_layout.html" %}
+
+{% block title %}{{ 'dashboard.title' | translate }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">
+        {{ 'dashboard.welcome' | translate }}
+    </h1>
+    <p class="mt-2 text-gray-600 dark:text-gray-400">
+        {{ 'dashboard.subtitle' | translate }}
+    </p>
+</div>
+
+<!-- Stats Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- Stat Card 1: Total Services -->
+    <div class="stats-card">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">
+                    {{ 'dashboard.stats.total_services' | translate }}
+                </p>
+                <p class="mt-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
+                    {{ stats.total_services }}
+                </p>
+            </div>
+            <div class="p-3 bg-primary-100 dark:bg-primary-900 rounded-lg">
+                <svg class="w-8 h-8 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                </svg>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center text-sm">
+            <span class="text-green-600 dark:text-green-400 font-medium">+12.5%</span>
+            <span class="ml-2 text-gray-600 dark:text-gray-400">{{ 'dashboard.vs_last_month' | translate }}</span>
+        </div>
+    </div>
+
+    <!-- Stat Card 2: Active Users -->
+    <div class="stats-card">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">
+                    {{ 'dashboard.stats.active_users' | translate }}
+                </p>
+                <p class="mt-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
+                    {{ stats.active_users }}
+                </p>
+            </div>
+            <div class="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
+                <svg class="w-8 h-8 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center text-sm">
+            <span class="text-green-600 dark:text-green-400 font-medium">+8.2%</span>
+            <span class="ml-2 text-gray-600 dark:text-gray-400">{{ 'dashboard.vs_last_month' | translate }}</span>
+        </div>
+    </div>
+
+    <!-- Stat Card 3: Revenue -->
+    <div class="stats-card">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">
+                    {{ 'dashboard.stats.revenue' | translate }}
+                </p>
+                <p class="mt-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
+                    ${{ stats.revenue }}
+                </p>
+            </div>
+            <div class="p-3 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
+                <svg class="w-8 h-8 text-yellow-600 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center text-sm">
+            <span class="text-green-600 dark:text-green-400 font-medium">+23.1%</span>
+            <span class="ml-2 text-gray-600 dark:text-gray-400">{{ 'dashboard.vs_last_month' | translate }}</span>
+        </div>
+    </div>
+
+    <!-- Stat Card 4: Pending Tasks -->
+    <div class="stats-card">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">
+                    {{ 'dashboard.stats.pending_tasks' | translate }}
+                </p>
+                <p class="mt-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
+                    {{ stats.pending_tasks }}
+                </p>
+            </div>
+            <div class="p-3 bg-red-100 dark:bg-red-900 rounded-lg">
+                <svg class="w-8 h-8 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center text-sm">
+            <span class="text-red-600 dark:text-red-400 font-medium">-5.4%</span>
+            <span class="ml-2 text-gray-600 dark:text-gray-400">{{ 'dashboard.vs_last_month' | translate }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Recent Services (2/3 width) -->
+    <div class="lg:col-span-2">
+        <div class="card">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">
+                    {{ 'dashboard.recent_services' | translate }}
+                </h2>
+                <a href="/services" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">
+                    {{ 'common.view_all' | translate }}
+                </a>
+            </div>
+
+            <!-- Services Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 dark:bg-gray-800">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                {{ 'table.service_name' | translate }}
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                {{ 'table.status' | translate }}
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                {{ 'table.type' | translate }}
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                {{ 'table.actions' | translate }}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for service in recent_services %}
+                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                        {{ service.name }}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% if service.is_active %}
+                                <span class="badge badge-success">
+                                    {{ 'status.active' | translate }}
+                                </span>
+                                {% else %}
+                                <span class="badge badge-danger">
+                                    {{ 'status.inactive' | translate }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                                {{ service.type }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <button
+                                    class="text-primary-600 dark:text-primary-400 hover:underline mr-3"
+                                    hx-get="/api/v1/services/{{ service.id }}"
+                                    hx-target="#service-detail-modal"
+                                    hx-swap="innerHTML"
+                                >
+                                    {{ 'common.view' | translate }}
+                                </button>
+                                <button
+                                    class="text-gray-600 dark:text-gray-400 hover:underline"
+                                    hx-get="/services/{{ service.id }}/edit"
+                                    hx-target="#edit-service-modal"
+                                    hx-swap="innerHTML"
+                                >
+                                    {{ 'common.edit' | translate }}
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Loading State (HTMX) -->
+            <div
+                id="services-loading"
+                class="hidden"
+                hx-indicator="this"
+            >
+                <div class="flex items-center justify-center py-8">
+                    <div class="spinner"></div>
+                    <span class="ml-3 text-gray-600 dark:text-gray-400">
+                        {{ 'common.loading' | translate }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Sidebar (1/3 width) -->
+    <div class="space-y-6">
+        <!-- Quick Actions Card -->
+        <div class="card">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+                {{ 'dashboard.quick_actions' | translate }}
+            </h2>
+            <div class="space-y-3">
+                <button class="btn btn-primary w-full justify-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    {{ 'dashboard.create_service' | translate }}
+                </button>
+
+                <button class="btn btn-secondary w-full justify-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                    </svg>
+                    {{ 'dashboard.invite_user' | translate }}
+                </button>
+
+                <button class="btn btn-ghost w-full justify-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    {{ 'dashboard.view_reports' | translate }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Recent Activity Card -->
+        <div class="card">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+                {{ 'dashboard.recent_activity' | translate }}
+            </h2>
+            <div class="space-y-4">
+                {% for activity in recent_activity %}
+                <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                        <div class="w-2 h-2 mt-2 rounded-full bg-primary-600 dark:bg-primary-400"></div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-900 dark:text-gray-100">
+                            {{ activity.description }}
+                        </p>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                            {{ activity.timestamp }}
+                        </p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- System Status Card -->
+        <div class="card">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+                {{ 'dashboard.system_status' | translate }}
+            </h2>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ 'dashboard.api_status' | translate }}</span>
+                    <span class="badge badge-success">{{ 'status.operational' | translate }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ 'dashboard.database' | translate }}</span>
+                    <span class="badge badge-success">{{ 'status.operational' | translate }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ 'dashboard.storage' | translate }}</span>
+                    <span class="badge badge-warning">{{ 'status.degraded' | translate }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart Section (Optional - Placeholder) -->
+<div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Revenue Chart -->
+    <div class="card">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+            {{ 'dashboard.revenue_chart' | translate }}
+        </h2>
+        <div class="h-64 flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg">
+            <p class="text-gray-600 dark:text-gray-400">
+                {{ 'dashboard.chart_placeholder' | translate }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Usage Chart -->
+    <div class="card">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+            {{ 'dashboard.usage_chart' | translate }}
+        </h2>
+        <div class="h-64 flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg">
+            <p class="text-gray-600 dark:text-gray-400">
+                {{ 'dashboard.chart_placeholder' | translate }}
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Placeholder (for HTMX) -->
+<div id="service-detail-modal"></div>
+<div id="edit-service-modal"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Page-specific JavaScript
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('Dashboard page loaded');
+
+    // Refresh stats every 30 seconds (HTMX example)
+    setInterval(() => {
+        htmx.trigger('#stats-container', 'refresh');
+    }, 30000);
+
+    // Handle HTMX events
+    document.body.addEventListener('htmx:beforeRequest', (event) => {
+        // Show loading indicator
+        const loadingEl = document.getElementById('services-loading');
+        if (loadingEl) {
+            loadingEl.classList.remove('hidden');
+        }
+    });
+
+    document.body.addEventListener('htmx:afterRequest', (event) => {
+        // Hide loading indicator
+        const loadingEl = document.getElementById('services-loading');
+        if (loadingEl) {
+            loadingEl.classList.add('hidden');
+        }
+    });
+});
+</script>
+{% endblock %}
+
+<!--
+Translation Keys Required (add to locales/en-US.json and pt-BR.json):
+
+{
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome to Your Dashboard",
+    "subtitle": "Here's what's happening with your services",
+    "vs_last_month": "vs last month",
+    "recent_services": "Recent Services",
+    "quick_actions": "Quick Actions",
+    "recent_activity": "Recent Activity",
+    "system_status": "System Status",
+    "revenue_chart": "Revenue Over Time",
+    "usage_chart": "Service Usage",
+    "chart_placeholder": "Chart will be displayed here",
+    "create_service": "Create Service",
+    "invite_user": "Invite User",
+    "view_reports": "View Reports",
+    "api_status": "API Status",
+    "database": "Database",
+    "storage": "Storage",
+    "stats": {
+      "total_services": "Total Services",
+      "active_users": "Active Users",
+      "revenue": "Revenue",
+      "pending_tasks": "Pending Tasks"
+    }
+  },
+  "table": {
+    "service_name": "Service Name",
+    "status": "Status",
+    "type": "Type",
+    "actions": "Actions"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "operational": "Operational",
+    "degraded": "Degraded"
+  },
+  "common": {
+    "view": "View",
+    "edit": "Edit",
+    "view_all": "View All",
+    "loading": "Loading..."
+  }
+}
+
+Portuguese (pt-BR):
+{
+  "dashboard": {
+    "title": "Painel",
+    "welcome": "Bem-vindo ao Seu Painel",
+    "subtitle": "Aqui está o que está acontecendo com seus serviços",
+    "vs_last_month": "vs mês passado",
+    "recent_services": "Serviços Recentes",
+    "quick_actions": "Ações Rápidas",
+    "recent_activity": "Atividade Recente",
+    "system_status": "Status do Sistema",
+    "revenue_chart": "Receita ao Longo do Tempo",
+    "usage_chart": "Uso de Serviços",
+    "chart_placeholder": "Gráfico será exibido aqui",
+    "create_service": "Criar Serviço",
+    "invite_user": "Convidar Usuário",
+    "view_reports": "Ver Relatórios",
+    "api_status": "Status da API",
+    "database": "Banco de Dados",
+    "storage": "Armazenamento",
+    "stats": {
+      "total_services": "Total de Serviços",
+      "active_users": "Usuários Ativos",
+      "revenue": "Receita",
+      "pending_tasks": "Tarefas Pendentes"
+    }
+  },
+  "table": {
+    "service_name": "Nome do Serviço",
+    "status": "Status",
+    "type": "Tipo",
+    "actions": "Ações"
+  },
+  "status": {
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "operational": "Operacional",
+    "degraded": "Degradado"
+  },
+  "common": {
+    "view": "Ver",
+    "edit": "Editar",
+    "view_all": "Ver Todos",
+    "loading": "Carregando..."
+  }
+}
+-->
+
+<!--
+Backend Data Structure (Python Example):
+
+@router.get("/")
+async def dashboard(request: Request):
+    # Fetch stats
+    stats = {
+        "total_services": 42,
+        "active_users": 128,
+        "revenue": "24,500",
+        "pending_tasks": 7
+    }
+
+    # Fetch recent services
+    recent_services = [
+        {"id": 1, "name": "Service A", "is_active": True, "type": "API"},
+        {"id": 2, "name": "Service B", "is_active": False, "type": "Web"},
+        # ...
+    ]
+
+    # Fetch recent activity
+    recent_activity = [
+        {"description": "User John created Service C", "timestamp": "2 hours ago"},
+        {"description": "Service B was deactivated", "timestamp": "5 hours ago"},
+        # ...
+    ]
+
+    return templates.TemplateResponse("dashboard_example.html", {
+        "request": request,
+        "stats": stats,
+        "recent_services": recent_services,
+        "recent_activity": recent_activity
+    })
+-->

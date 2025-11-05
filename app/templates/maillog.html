@@ -1,0 +1,587 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'maillog.title' | translate }}{% endblock %}
+
+{% block head %}
+<!-- Flatpickr for date picker -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<!-- Chart.js for potential statistics visualization -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto" x-data="{ saveQueryModal: false }">
+    <div class="space-y-6">
+        <!-- Main Query Area (Full Width) -->
+        <div class="space-y-6">
+            <!-- Header -->
+            <div class="flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-gray-900 flex items-center">
+                    <svg class="h-8 w-8 mr-3 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    {{ module_name | default('maillog.title' | translate) }}
+                </h2>
+                <button @click="saveQueryModal = true" class="inline-flex items-center px-4 py-2 border border-primary-600 text-sm font-medium rounded-md text-primary-600 bg-white hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                    </svg>
+                    {{ 'maillog.save_query' | translate }}
+                </button>
+            </div>
+
+            <!-- Query Form -->
+            <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
+                    <h3 class="text-lg font-semibold text-white flex items-center">
+                        <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        {{ 'maillog.query_parameters' | translate }}
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <form id="queryForm" hx-post="{{ module_base_url }}/api/v1/maillog/query-html" hx-target="#resultsContainer" hx-indicator="#loadingSpinner" hx-swap="innerHTML" x-data="maillogForm()">
+                        <!-- Endpoint Selection Row -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div>
+                                <label for="endpoint" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.endpoint_required' | translate }}</label>
+                                <select id="endpoint" name="endpoint" x-model="endpoint" @change="selectFirstDomain()" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                                    <option value="outgoing">{{ 'maillog.outgoing_messages' | translate }}</option>
+                                    <option value="incoming">{{ 'maillog.incoming_messages' | translate }}</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="timezone" class="block text-sm font-medium text-gray-700 mb-1">
+                                    {{ 'maillog.timezone' | translate }}
+                                    <span class="text-xs text-gray-500">({{ 'maillog.default' | translate }}: {{ user_timezone }})</span>
+                                </label>
+                                <select id="timezone" name="timezone" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                                    <option value="UTC" {% if user_timezone == 'UTC' %}selected{% endif %}>UTC</option>
+                                    <option value="America/Sao_Paulo" {% if user_timezone == 'America/Sao_Paulo' %}selected{% endif %}>America/São Paulo</option>
+                                    <option value="America/New_York" {% if user_timezone == 'America/New_York' %}selected{% endif %}>America/New York</option>
+                                    <option value="Europe/London" {% if user_timezone == 'Europe/London' %}selected{% endif %}>Europe/London</option>
+                                    <option value="Europe/Paris" {% if user_timezone == 'Europe/Paris' %}selected{% endif %}>Europe/Paris</option>
+                                    <option value="Asia/Tokyo" {% if user_timezone == 'Asia/Tokyo' %}selected{% endif %}>Asia/Tokyo</option>
+                                    {% if user_timezone not in ['UTC', 'America/Sao_Paulo', 'America/New_York', 'Europe/London', 'Europe/Paris', 'Asia/Tokyo'] %}
+                                    <option value="{{ user_timezone }}" selected>{{ user_timezone }}</option>
+                                    {% endif %}
+                                </select>
+                            </div>
+                            <div>
+                                <label for="results" class="block text-sm font-medium text-gray-700 mb-1">
+                                    {{ 'maillog.results_limit' | translate }}
+                                    <span class="text-xs text-gray-500">({{ 'maillog.max' | translate }}: 1000)</span>
+                                </label>
+                                <input type="number" id="results" name="results" value="100" min="1" max="1000" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Date Range -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <label for="initialdate" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.start_date' | translate }}</label>
+                                <input type="text" id="initialdate" name="initialdate" placeholder="YYYY-MM-DD HH:MM:SS" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm datepicker">
+                            </div>
+                            <div>
+                                <label for="finaldate" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.end_date' | translate }}</label>
+                                <input type="text" id="finaldate" name="finaldate" placeholder="YYYY-MM-DD HH:MM:SS" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm datepicker">
+                            </div>
+                        </div>
+
+                        <!-- Filter Fields -->
+                        <div class="space-y-4 mb-6">
+                            <h4 class="text-sm font-semibold text-gray-900">{{ 'maillog.filter_options' | translate }}</h4>
+
+                            <!-- Email From, Email To, Subject -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="email_from" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.email_from' | translate }}</label>
+                                    <input type="email" id="email_from" name="email_from" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                                </div>
+                                <div>
+                                    <label for="email_to" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.email_to' | translate }}</label>
+                                    <input type="email" id="email_to" name="email_to" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                                </div>
+                                <div>
+                                    <label for="subject" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.subject' | translate }}</label>
+                                    <input type="text" id="subject" name="subject" placeholder="{{ 'maillog.subject_placeholder' | translate }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                                </div>
+                            </div>
+
+                            <!-- Domain Fields - Conditional based on endpoint -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Outgoing: Domain From as combo box (REQUIRED) -->
+                                <div x-show="endpoint === 'outgoing'" x-transition>
+                                    <label for="domain_from_outgoing" class="block text-sm font-medium text-gray-700 mb-1">
+                                        {{ 'maillog.domain_from' | translate }} <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="domain_from_outgoing" :name="endpoint === 'outgoing' ? 'domain_from' : ''" x-model="domainFrom" :required="endpoint === 'outgoing'" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                                        <template x-for="domain in allowedOutgoingDomains" :key="domain">
+                                            <option :value="domain" x-text="domain"></option>
+                                        </template>
+                                    </select>
+                                </div>
+
+                                <!-- Outgoing: Domain To as text field (OPTIONAL - can be any domain) -->
+                                <div x-show="endpoint === 'outgoing'" x-transition>
+                                    <label for="domain_to_outgoing" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.domain_to' | translate }}</label>
+                                    <input type="text" id="domain_to_outgoing" :name="endpoint === 'outgoing' ? 'domain_to' : ''" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="example.com">
+                                </div>
+
+                                <!-- Incoming: Domain From as text field (OPTIONAL - can be any domain) -->
+                                <div x-show="endpoint === 'incoming'" x-transition>
+                                    <label for="domain_from_incoming" class="block text-sm font-medium text-gray-700 mb-1">{{ 'maillog.domain_from' | translate }}</label>
+                                    <input type="text" id="domain_from_incoming" :name="endpoint === 'incoming' ? 'domain_from' : ''" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="example.com">
+                                </div>
+
+                                <!-- Incoming: Domain To as combo box (REQUIRED) -->
+                                <div x-show="endpoint === 'incoming'" x-transition>
+                                    <label for="domain_to_incoming" class="block text-sm font-medium text-gray-700 mb-1">
+                                        {{ 'maillog.domain_to' | translate }} <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="domain_to_incoming" :name="endpoint === 'incoming' ? 'domain_to' : ''" x-model="domainTo" :required="endpoint === 'incoming'" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                                        <template x-for="domain in allowedIncomingDomains" :key="domain">
+                                            <option :value="domain" x-text="domain"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex justify-between items-center pt-4 border-t border-gray-200">
+                            <div class="flex space-x-3">
+                                <button type="submit" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                    {{ 'maillog.execute_query' | translate }}
+                                </button>
+                                <button type="button" @click="clearForm()" class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    {{ 'common.clear' | translate }}
+                                </button>
+                            </div>
+                            <div id="loadingSpinner" class="htmx-indicator">
+                                <svg class="animate-spin h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Export Buttons (shown only when results exist) -->
+            <div id="exportButtons" style="display: none;" class="mb-4 flex justify-end space-x-3">
+                <button type="button" onclick="exportResults('csv')" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                    <svg class="h-5 w-5 mr-2 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    {{ 'maillog.export_csv' | translate }}
+                </button>
+                <button type="button" onclick="exportResults('json')" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                    <svg class="h-5 w-5 mr-2 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    {{ 'maillog.export_json' | translate }}
+                </button>
+            </div>
+
+            <!-- Results Container -->
+            <div id="resultsContainer" class="bg-white rounded-lg shadow-md p-8">
+                <div class="text-center text-gray-400">
+                    <svg class="mx-auto h-24 w-24 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                    </svg>
+                    <p class="text-lg">{{ 'maillog.execute_query_placeholder' | translate }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Saved Queries & History (Below Form - Horizontal Layout) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Saved Queries -->
+            <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
+                    <h3 class="text-lg font-semibold text-white flex items-center">
+                        <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                        </svg>
+                        {{ 'maillog.saved_queries' | translate }}
+                    </h3>
+                </div>
+                <div id="savedQueriesList" hx-get="{{ module_base_url }}/api/v1/maillog/saved-queries" hx-trigger="load, savedQueryUpdated from:body" hx-swap="innerHTML" class="p-4 max-h-96 overflow-y-auto">
+                    <div class="text-center text-gray-400 py-6">
+                        <svg class="animate-spin h-6 w-6 mx-auto mb-2" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <small>{{ 'maillog.loading' | translate }}</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent History -->
+            <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                <div class="bg-gradient-to-r from-gray-500 to-gray-600 px-6 py-4">
+                    <h3 class="text-lg font-semibold text-white flex items-center">
+                        <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        {{ 'maillog.recent_queries' | translate }}
+                    </h3>
+                </div>
+                <div id="queryHistoryList" hx-get="{{ module_base_url }}/api/v1/maillog/history?limit=10" hx-trigger="load, queryExecuted from:body" hx-swap="innerHTML" class="p-4 max-h-96 overflow-y-auto">
+                    <div class="text-center text-gray-400 py-6">
+                        <svg class="animate-spin h-6 w-6 mx-auto mb-2" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <small>{{ 'maillog.loading' | translate }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save Query Modal (Alpine.js) -->
+    <div x-show="saveQueryModal" x-cloak class="fixed z-50 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div x-show="saveQueryModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="saveQueryModal = false"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div x-show="saveQueryModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">{{ 'maillog.save_query' | translate }}</h3>
+                        <button @click="saveQueryModal = false" class="text-gray-400 hover:text-gray-500">
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <form id="saveQueryForm" x-data="{ queryName: '', queryDescription: '' }">
+                        <div class="space-y-4">
+                            <div>
+                                <label for="queryName" class="block text-sm font-medium text-gray-700">{{ 'maillog.query_name_required' | translate }}</label>
+                                <input type="text" id="queryName" x-model="queryName" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                            </div>
+                            <div>
+                                <label for="queryDescription" class="block text-sm font-medium text-gray-700">{{ 'maillog.description' | translate }}</label>
+                                <textarea id="queryDescription" x-model="queryDescription" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+                    <button type="button" @click="saveCurrentQuery()" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:col-start-2 sm:text-sm">
+                        Save
+                    </button>
+                    <button type="button" @click="saveQueryModal = false" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:col-start-1 sm:text-sm">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Custom styles for HTMX indicators */
+    .htmx-indicator {
+        opacity: 0;
+        transition: opacity 200ms ease-in;
+    }
+    .htmx-request .htmx-indicator,
+    .htmx-indicator.htmx-request {
+        opacity: 1;
+    }
+    [x-cloak] {
+        display: none !important;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Alpine.js component for maillog form
+    function maillogForm() {
+        return {
+            endpoint: 'outgoing',
+            domainFrom: '',
+            domainTo: '',
+            allowedOutgoingDomains: [],
+            allowedIncomingDomains: [],
+
+            async init() {
+                // Load allowed domains on initialization
+                await this.loadAllowedDomains();
+                // Auto-select first domain for current endpoint
+                this.selectFirstDomain();
+            },
+
+            async loadAllowedDomains() {
+                try {
+                    // Load outgoing domains
+                    const outgoingResponse = await fetch('{{ module_base_url }}/api/v1/domain-permissions/my-allowed-domains/outgoing');
+                    if (outgoingResponse.ok) {
+                        const outgoingData = await outgoingResponse.json();
+                        this.allowedOutgoingDomains = outgoingData.domains || [];
+                    }
+
+                    // Load incoming domains
+                    const incomingResponse = await fetch('{{ module_base_url }}/api/v1/domain-permissions/my-allowed-domains/incoming');
+                    if (incomingResponse.ok) {
+                        const incomingData = await incomingResponse.json();
+                        this.allowedIncomingDomains = incomingData.domains || [];
+                    }
+
+                    // Auto-select first domain after loading
+                    this.selectFirstDomain();
+                } catch (error) {
+                    console.error('Error loading allowed domains:', error);
+                }
+            },
+
+            selectFirstDomain() {
+                // Auto-select the first permitted domain based on current endpoint
+                if (this.endpoint === 'outgoing' && this.allowedOutgoingDomains.length > 0) {
+                    this.domainFrom = this.allowedOutgoingDomains[0];
+                    this.domainTo = ''; // Clear domain_to for outgoing (it's a free text field)
+                } else if (this.endpoint === 'incoming' && this.allowedIncomingDomains.length > 0) {
+                    this.domainTo = this.allowedIncomingDomains[0];
+                    this.domainFrom = ''; // Clear domain_from for incoming (it's a free text field)
+                }
+            },
+
+            clearForm() {
+                document.getElementById('queryForm').reset();
+                this.endpoint = 'outgoing';
+                // Auto-select first domain after clearing
+                this.selectFirstDomain();
+                document.getElementById('resultsContainer').innerHTML = `
+                    <div class="text-center text-gray-400">
+                        <svg class="mx-auto h-24 w-24 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                        </svg>
+                        <p class="text-lg">{{ 'maillog.execute_query_placeholder' | translate }}</p>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    // Initialize date pickers
+    document.addEventListener('DOMContentLoaded', function() {
+        flatpickr(".datepicker", {
+            enableTime: true,
+            dateFormat: "Y-m-d H:i:S",
+            time_24hr: true,
+            allowInput: true
+        });
+    });
+
+    // Save current query function
+    async function saveCurrentQuery() {
+        const form = document.getElementById('queryForm');
+        const formData = new FormData(form);
+        const queryParams = {};
+
+        for (const [key, value] of formData.entries()) {
+            if (value) queryParams[key] = value;
+        }
+
+        const name = document.getElementById('queryName').value;
+        const description = document.getElementById('queryDescription').value;
+
+        if (!name) {
+            alert('Please enter a query name');
+            return;
+        }
+
+        try {
+            const response = await fetch('{{ module_base_url }}/api/v1/maillog/saved-queries', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    name,
+                    description,
+                    endpoint: queryParams.endpoint,
+                    query_params: queryParams
+                })
+            });
+
+            if (response.ok) {
+                // Close modal using Alpine.js
+                Alpine.store('saveQueryModal', false);
+                document.getElementById('saveQueryForm').reset();
+                // Trigger refresh of saved queries list
+                htmx.trigger('#savedQueriesList', 'savedQueryUpdated');
+                alert('Query saved successfully!');
+            } else {
+                alert('Failed to save query');
+            }
+        } catch (error) {
+            console.error('Error saving query:', error);
+            alert('Error saving query');
+        }
+    }
+
+    // Load saved query into form
+    function loadSavedQuery(queryParams, endpoint) {
+        console.log('Loading query:', queryParams, endpoint);
+        const form = document.getElementById('queryForm');
+
+        // Clear form first
+        form.reset();
+
+        // Set endpoint (triggers Alpine.js reactivity)
+        const endpointSelect = form.querySelector('select[name="endpoint"]');
+        if (endpointSelect) {
+            endpointSelect.value = endpoint;
+            // Trigger change event for Alpine.js
+            endpointSelect.dispatchEvent(new Event('change'));
+        }
+
+        // Small delay to let Alpine.js update the form
+        setTimeout(() => {
+            // Populate form fields
+            for (const [key, value] of Object.entries(queryParams)) {
+                if (value === null || value === undefined || value === '') continue;
+
+                const field = form.querySelector(`[name="${key}"]`);
+                if (field) {
+                    field.value = value;
+                    console.log(`Set field ${key} = ${value}`);
+                }
+            }
+
+            // Scroll to form
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // Show success message
+            const message = document.createElement('div');
+            message.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+            message.textContent = 'Query loaded successfully!';
+            document.body.appendChild(message);
+
+            setTimeout(() => {
+                message.style.opacity = '0';
+                message.style.transition = 'opacity 0.3s';
+                setTimeout(() => message.remove(), 300);
+            }, 2000);
+        }, 100);
+    }
+
+    // Event delegation for load query buttons (works after HTMX swaps)
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.load-query-btn');
+        if (btn) {
+            e.preventDefault();
+            const queryParams = JSON.parse(btn.dataset.queryParams);
+            const endpoint = btn.dataset.endpoint;
+            loadSavedQuery(queryParams, endpoint);
+        }
+    });
+
+    // Handle successful query execution
+    document.addEventListener('htmx:afterOnLoad', function(evt) {
+        if (evt.detail.target.id === 'resultsContainer') {
+            // Trigger history list refresh
+            htmx.trigger('#queryHistoryList', 'queryExecuted');
+        }
+    });
+
+    // Re-initialize Alpine.js on HTMX-swapped content and show/hide export buttons
+    document.addEventListener('htmx:afterSwap', function(evt) {
+        if (evt.detail.target.id === 'resultsContainer') {
+            // Re-initialize Alpine.js for the new content
+            Alpine.initTree(evt.detail.target);
+
+            // Show export buttons if results exist, hide otherwise
+            const resultsContainer = evt.detail.target;
+            const hasResults = resultsContainer.querySelector('.space-y-4') !== null; // Results have this class
+            const exportButtons = document.getElementById('exportButtons');
+
+            if (hasResults) {
+                exportButtons.style.display = 'flex';
+            } else {
+                exportButtons.style.display = 'none';
+            }
+        }
+    });
+
+    // Export results function
+    async function exportResults(format) {
+        const form = document.getElementById('queryForm');
+        const formData = new FormData(form);
+
+        // Determine the export endpoint
+        const endpoint = format === 'csv' ? '{{ module_base_url }}/api/v1/maillog/export-csv' : '{{ module_base_url }}/api/v1/maillog/export-json';
+
+        try {
+            // Show loading indicator (optional)
+            const exportButtons = document.getElementById('exportButtons');
+            const originalHTML = exportButtons.innerHTML;
+            exportButtons.innerHTML = `
+                <div class="text-sm text-gray-600">
+                    <svg class="animate-spin h-5 w-5 inline mr-2" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    {{ 'maillog.downloading' | translate }}
+                </div>
+            `;
+
+            // Submit form data to export endpoint
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error(`Export failed: ${response.statusText}`);
+            }
+
+            // Get the filename from Content-Disposition header
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = `maillog_export.${format}`;
+            if (contentDisposition) {
+                const match = contentDisposition.match(/filename=(.+)/);
+                if (match) {
+                    filename = match[1];
+                }
+            }
+
+            // Download the file
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            // Restore buttons
+            exportButtons.innerHTML = originalHTML;
+
+        } catch (error) {
+            console.error('Export error:', error);
+            alert(`Failed to export: ${error.message}`);
+
+            // Restore buttons on error
+            const exportButtons = document.getElementById('exportButtons');
+            location.reload(); // Simple way to restore original state
+        }
+    }
+</script>
+{% endblock %}

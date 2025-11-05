@@ -1,0 +1,22 @@
+# FastAPI External Module - Python Dependencies
+# Python 3.11+ required
+
+# Web Framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+
+# Templating
+jinja2>=3.1.4
+
+# HTTP Client (for API calls to Main Dashboard)
+httpx>=0.27.0
+
+# Session Management
+itsdangerous>=2.2.0
+
+# Static Files
+aiofiles>=24.1.0
+
+# Development Tools (optional)
+python-multipart>=0.0.19  # For form data
+python-dotenv>=1.0.1      # For .env file support

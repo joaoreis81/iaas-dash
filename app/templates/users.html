@@ -1,0 +1,903 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'users.title' | translate }} - Admin Dashboard{% endblock %}
+
+{% block page_title %}{{ 'users.title' | translate }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto" x-data="usersManager()">
+    <!-- Header with Invite Button -->
+    <div class="mb-6 flex justify-between items-center">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-900">{{ 'users.manage_users' | translate }}</h2>
+            <p class="mt-1 text-sm text-gray-600">{{ 'users.manage_description' | translate }}</p>
+        </div>
+
+        {% if current_user.is_admin %}
+        <button @click="showInviteModal = true"
+                class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+            <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            {{ 'invitations.invite_user' | translate }}
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Users List -->
+    <div class="bg-white shadow overflow-hidden rounded-lg">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            {{ 'user.profile' | translate }}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Email
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            {{ 'user.role' | translate }}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            {{ 'common.status' | translate }}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            {{ 'common.actions' | translate }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-for="user in users" :key="user.id">
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="h-10 w-10 flex-shrink-0">
+                                        <div class="h-10 w-10 rounded-full bg-blue-500 flex items-center justify-center">
+                                            <span class="text-white font-medium" x-text="user.name ? user.name[0].toUpperCase() : user.email[0].toUpperCase()"></span>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900" x-text="user.name"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" x-text="user.email"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span x-show="user.is_admin" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    Admin
+                                </span>
+                                <span x-show="!user.is_admin" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                    Limited
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span x-show="user.status === 'active'" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    Active
+                                </span>
+                                <span x-show="user.status === 'inactive'" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                    Inactive
+                                </span>
+                                <span x-show="user.status === 'pending'" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                    Pending
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button @click="viewUserPermissions(user)" class="text-blue-600 hover:text-blue-900 mr-4">
+                                    Edit
+                                </button>
+                                <button @click="inactivateUser(user.id)" class="text-yellow-600 hover:text-yellow-900 mr-4">
+                                    Inactivate
+                                </button>
+                                <button @click="showDeleteConfirmation(user)" class="text-red-600 hover:text-red-900">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div x-show="showEditModal"
+         class="fixed z-10 inset-0 overflow-y-auto"
+         style="display: none;"
+         x-transition:enter="ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mt-3 w-full text-center sm:mt-0 sm:text-left">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">
+                                Edit User: <span x-text="editingUser?.email"></span>
+                            </h3>
+
+                            <!-- User Status Badge -->
+                            <div class="mb-4">
+                                <span class="text-sm font-medium text-gray-700 mr-2">Status:</span>
+                                <span x-show="editingUser?.status === 'active'" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    Active
+                                </span>
+                                <span x-show="editingUser?.status === 'inactive'" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                    Inactive
+                                </span>
+                                <span x-show="editingUser?.status === 'pending'" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                    Pending
+                                </span>
+                            </div>
+
+                            <!-- Resend Invitation (for pending users) -->
+                            <div x-show="editingUser?.status === 'pending'" class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-md">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-sm text-yellow-800">
+                                            This user has a pending invitation. You can resend the invitation email.
+                                        </p>
+                                    </div>
+                                    <button @click="resendInvitation(editingUser.id)"
+                                            class="ml-4 px-4 py-2 bg-yellow-600 text-white text-sm font-medium rounded-md hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                                        Resend Invitation
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Reactivate User (for inactive users) -->
+                            <div x-show="editingUser?.status === 'inactive'" class="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-md">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-sm text-gray-700">
+                                            This user is inactive. Resend invitation to reactivate and allow them to access the system again.
+                                        </p>
+                                    </div>
+                                    <button @click="resendInvitation(editingUser.id)"
+                                            class="ml-4 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                        Reactivate & Send Invitation
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- User Type Badge -->
+                            <div class="mb-4">
+                                <span class="text-sm font-medium text-gray-700 mr-2">Type:</span>
+                                <span x-show="editingUser?.is_admin" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    Admin (Full Access)
+                                </span>
+                                <span x-show="!editingUser?.is_admin" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                    Limited User
+                                </span>
+                            </div>
+
+                            <!-- Edit User Name -->
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    User Name
+                                </label>
+                                <input type="text"
+                                       x-model="editingUser.name"
+                                       class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                       placeholder="Enter user's name">
+                                <p class="mt-1 text-xs text-gray-500">
+                                    Display name for the user in the dashboard
+                                </p>
+                            </div>
+
+                            <!-- Service Permissions (only for non-admin users) -->
+                            <div x-show="!editingUser?.is_admin">
+                                <h4 class="text-md font-medium text-gray-900 mb-2 mt-6">Service Permissions</h4>
+                                <div class="space-y-2 max-h-96 overflow-y-auto border border-gray-200 rounded-md p-3">
+                                    <template x-for="service in availableServices" :key="service.id">
+                                        <div class="border-b border-gray-100 pb-3 last:border-b-0">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="text-sm font-medium text-gray-900" x-text="service.name"></span>
+                                                <button type="button"
+                                                        @click="toggleEditServiceExpand(service.id)"
+                                                        :class="hasEditPermission(service.id) ? 'text-green-600 hover:text-green-700' : 'text-gray-400 hover:text-blue-600'"
+                                                        class="text-xs font-medium">
+                                                    <span x-show="!isEditServiceExpanded(service.id)">
+                                                        <span x-show="hasEditPermission(service.id)">✓ Configured</span>
+                                                        <span x-show="!hasEditPermission(service.id)">Configure</span>
+                                                    </span>
+                                                    <span x-show="isEditServiceExpanded(service.id)">Collapse</span>
+                                                </button>
+                                            </div>
+                                            <div x-show="isEditServiceExpanded(service.id)" class="ml-4 space-y-2">
+                                                <label class="flex items-center">
+                                                    <input type="checkbox"
+                                                           :checked="hasEditServicePermission(service.id, 'can_view')"
+                                                           @change="toggleEditServicePermission(service.id, 'can_view')"
+                                                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                    <span class="ml-2 text-xs text-gray-700">Can View</span>
+                                                </label>
+                                                <label class="flex items-center">
+                                                    <input type="checkbox"
+                                                           :checked="hasEditServicePermission(service.id, 'can_create')"
+                                                           @change="toggleEditServicePermission(service.id, 'can_create')"
+                                                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                    <span class="ml-2 text-xs text-gray-700">Can Create</span>
+                                                </label>
+                                                <label class="flex items-center">
+                                                    <input type="checkbox"
+                                                           :checked="hasEditServicePermission(service.id, 'can_update')"
+                                                           @change="toggleEditServicePermission(service.id, 'can_update')"
+                                                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                    <span class="ml-2 text-xs text-gray-700">Can Update</span>
+                                                </label>
+                                                <label class="flex items-center">
+                                                    <input type="checkbox"
+                                                           :checked="hasEditServicePermission(service.id, 'can_delete')"
+                                                           @change="toggleEditServicePermission(service.id, 'can_delete')"
+                                                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                    <span class="ml-2 text-xs text-gray-700">Can Delete</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <div x-show="availableServices.length === 0" class="text-sm text-gray-500">
+                                        No services available
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="button"
+                            @click="savePermissions()"
+                            class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Save Permissions
+                    </button>
+                    <button type="button"
+                            @click="closeEditModal()"
+                            class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invite User Modal -->
+    <div x-show="showInviteModal"
+         class="fixed z-10 inset-0 overflow-y-auto"
+         style="display: none;"
+         x-transition:enter="ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <form @submit.prevent="submitInvitation">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mt-3 w-full text-center sm:mt-0 sm:text-left">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">
+                                    {{ 'invitations.invite_modal.title' | translate }}
+                                </h3>
+
+                                <!-- Email Input -->
+                                <div class="mt-4">
+                                    <label class="block text-sm font-medium text-gray-700">
+                                        {{ 'invitations.invite_modal.email_label' | translate }}
+                                    </label>
+                                    <input type="email"
+                                           x-model="inviteForm.email"
+                                           required
+                                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                           placeholder="{{ 'invitations.invite_modal.email_placeholder' | translate }}">
+                                </div>
+
+                                <!-- Name Input -->
+                                <div class="mt-4">
+                                    <label class="block text-sm font-medium text-gray-700">
+                                        Name or Alias
+                                    </label>
+                                    <input type="text"
+                                           x-model="inviteForm.name"
+                                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                           placeholder="Enter user's name or alias">
+                                </div>
+
+                                <!-- Admin Checkbox -->
+                                <div class="mt-4">
+                                    <label class="flex items-center">
+                                        <input type="checkbox"
+                                               x-model="inviteForm.is_admin"
+                                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                        <span class="ml-2 text-sm text-gray-700">
+                                            {{ 'invitations.invite_modal.is_admin_label' | translate }}
+                                        </span>
+                                    </label>
+                                    <p class="mt-1 text-xs text-gray-500">
+                                        {{ 'invitations.invite_modal.is_admin_description' | translate }}
+                                    </p>
+                                </div>
+
+                                <!-- Services Permissions (only for non-admin) -->
+                                <div x-show="!inviteForm.is_admin" class="mt-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        Grant Access to Services
+                                    </label>
+                                    <div class="space-y-3 max-h-64 overflow-y-auto border border-gray-200 rounded-md p-3">
+                                        <template x-for="service in availableServices" :key="service.id">
+                                            <div class="border-b border-gray-100 pb-3 last:border-b-0">
+                                                <div class="flex items-center justify-between mb-2">
+                                                    <span class="text-sm font-medium text-gray-900" x-text="service.name"></span>
+                                                    <button type="button"
+                                                            @click="toggleServiceExpand(service.id)"
+                                                            class="text-xs text-blue-600 hover:text-blue-700">
+                                                        <span x-show="!isServiceExpanded(service.id)">Configure</span>
+                                                        <span x-show="isServiceExpanded(service.id)">Collapse</span>
+                                                    </button>
+                                                </div>
+                                                <div x-show="isServiceExpanded(service.id)" class="ml-4 space-y-2">
+                                                    <label class="flex items-center">
+                                                        <input type="checkbox"
+                                                               :checked="hasServicePermission(service.id, 'can_view')"
+                                                               @change="toggleServicePermission(service.id, 'can_view')"
+                                                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                        <span class="ml-2 text-xs text-gray-700">Can View</span>
+                                                    </label>
+                                                    <label class="flex items-center">
+                                                        <input type="checkbox"
+                                                               :checked="hasServicePermission(service.id, 'can_create')"
+                                                               @change="toggleServicePermission(service.id, 'can_create')"
+                                                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                        <span class="ml-2 text-xs text-gray-700">Can Create</span>
+                                                    </label>
+                                                    <label class="flex items-center">
+                                                        <input type="checkbox"
+                                                               :checked="hasServicePermission(service.id, 'can_update')"
+                                                               @change="toggleServicePermission(service.id, 'can_update')"
+                                                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                        <span class="ml-2 text-xs text-gray-700">Can Update</span>
+                                                    </label>
+                                                    <label class="flex items-center">
+                                                        <input type="checkbox"
+                                                               :checked="hasServicePermission(service.id, 'can_delete')"
+                                                               @change="toggleServicePermission(service.id, 'can_delete')"
+                                                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                        <span class="ml-2 text-xs text-gray-700">Can Delete</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </template>
+                                        <div x-show="availableServices.length === 0" class="text-sm text-gray-500">
+                                            {{ 'invitations.invite_modal.no_services' | translate }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Contracts Access (only for non-admin) -->
+                                <div x-show="!inviteForm.is_admin" class="mt-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        Contracts Access
+                                    </label>
+                                    <div class="border border-gray-200 rounded-md p-3">
+                                        <label class="flex items-center">
+                                            <input type="checkbox"
+                                                   x-model="inviteForm.can_view_contracts"
+                                                   class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                            <span class="ml-2 text-sm text-gray-700">Can view contracts</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Invoices Access (only for non-admin) -->
+                                <div x-show="!inviteForm.is_admin" class="mt-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        Invoices Access
+                                    </label>
+                                    <div class="border border-gray-200 rounded-md p-3">
+                                        <label class="flex items-center">
+                                            <input type="checkbox"
+                                                   x-model="inviteForm.can_view_invoices"
+                                                   class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                            <span class="ml-2 text-sm text-gray-700">Can view invoices</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="submit"
+                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            {{ 'invitations.invite_modal.invite_button' | translate }}
+                        </button>
+                        <button type="button"
+                                @click="showInviteModal = false"
+                                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            {{ 'invitations.invite_modal.cancel_button' | translate }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div x-show="showDeleteModal"
+         class="fixed z-20 inset-0 overflow-y-auto"
+         style="display: none;"
+         x-transition:enter="ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <form @submit.prevent="confirmDelete">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                            <div class="mt-3 w-full text-center sm:mt-0 sm:ml-4 sm:text-left">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">
+                                    Permanently Delete User
+                                </h3>
+                                <div class="mt-2">
+                                    <p class="text-sm text-gray-500 mb-4">
+                                        This action will <strong class="text-red-600">permanently delete</strong> the user
+                                        <strong x-text="deletingUser?.email"></strong> and all their associated data (permissions, invitations, etc.).
+                                        Activity logs will be preserved.
+                                    </p>
+                                    <p class="text-sm text-red-600 font-semibold mb-4">
+                                        This action cannot be undone!
+                                    </p>
+                                    <div class="mt-4">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                                            Type the user's email address to confirm:
+                                        </label>
+                                        <input type="text"
+                                               x-model="deleteConfirmEmail"
+                                               required
+                                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm"
+                                               :placeholder="deletingUser?.email">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="submit"
+                                :disabled="deleteConfirmEmail !== deletingUser?.email"
+                                :class="deleteConfirmEmail === deletingUser?.email ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-400 cursor-not-allowed'"
+                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Permanently Delete
+                        </button>
+                        <button type="button"
+                                @click="closeDeleteModal()"
+                                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function usersManager() {
+    return {
+        users: [],
+        availableServices: [],
+        showInviteModal: false,
+        showEditModal: false,
+        showDeleteModal: false,
+        expandedServices: [],
+        expandedEditServices: [],
+        editingUser: null,
+        editPermissions: [],
+        deletingUser: null,
+        deleteConfirmEmail: '',
+        inviteForm: {
+            email: '',
+            name: '',
+            is_admin: false,
+            permissions: [],
+            can_view_contracts: false,
+            can_view_invoices: false
+        },
+
+        init() {
+            this.loadUsers();
+            this.loadAvailableServices();
+        },
+
+        async loadUsers() {
+            try {
+                const response = await fetch('{{ module_base_url }}/api/v1/users/');
+                if (response.ok) {
+                    this.users = await response.json();
+                }
+            } catch (error) {
+                console.error('Failed to load users:', error);
+            }
+        },
+
+        async loadAvailableServices() {
+            try {
+                const response = await fetch('{{ module_base_url }}/api/v1/users/services/available');
+                if (response.ok) {
+                    this.availableServices = await response.json();
+                }
+            } catch (error) {
+                console.error('Failed to load available services:', error);
+            }
+        },
+
+        toggleServiceExpand(serviceId) {
+            const index = this.expandedServices.indexOf(serviceId);
+            if (index > -1) {
+                this.expandedServices.splice(index, 1);
+            } else {
+                this.expandedServices.push(serviceId);
+            }
+        },
+
+        isServiceExpanded(serviceId) {
+            return this.expandedServices.includes(serviceId);
+        },
+
+        hasServicePermission(serviceId, permission) {
+            const perm = this.inviteForm.permissions.find(p =>
+                p.service_id === serviceId && p.resource_type === 'service'
+            );
+            return perm ? perm[permission] : false;
+        },
+
+        toggleServicePermission(serviceId, permission) {
+            let perm = this.inviteForm.permissions.find(p =>
+                p.service_id === serviceId && p.resource_type === 'service'
+            );
+
+            if (!perm) {
+                // Create new permission entry for this service
+                perm = {
+                    service_id: serviceId,
+                    resource_type: 'service',
+                    can_view: false,
+                    can_create: false,
+                    can_update: false,
+                    can_delete: false
+                };
+                this.inviteForm.permissions.push(perm);
+            }
+
+            // Toggle the specific permission
+            perm[permission] = !perm[permission];
+
+            // Remove the permission if all flags are false
+            if (!perm.can_view && !perm.can_create && !perm.can_update && !perm.can_delete) {
+                const index = this.inviteForm.permissions.findIndex(p =>
+                    p.service_id === serviceId && p.resource_type === 'service'
+                );
+                if (index > -1) {
+                    this.inviteForm.permissions.splice(index, 1);
+                }
+            }
+        },
+
+        async submitInvitation() {
+            try {
+                // Add contract and invoice permissions to the permissions array
+                const allPermissions = [...this.inviteForm.permissions];
+
+                if (this.inviteForm.can_view_contracts) {
+                    allPermissions.push({
+                        resource_type: 'contract',
+                        can_view: true,
+                        can_create: false,
+                        can_update: false,
+                        can_delete: false
+                    });
+                }
+
+                if (this.inviteForm.can_view_invoices) {
+                    allPermissions.push({
+                        resource_type: 'invoice',
+                        can_view: true,
+                        can_create: false,
+                        can_update: false,
+                        can_delete: false
+                    });
+                }
+
+                const payload = {
+                    email: this.inviteForm.email,
+                    name: this.inviteForm.name || null,
+                    is_admin: this.inviteForm.is_admin,
+                    permissions: allPermissions
+                };
+
+                const response = await fetch('{{ module_base_url }}/api/v1/users/invite', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    alert('{{ "invitations.invitation_sent" | translate }}');
+                    this.showInviteModal = false;
+                    this.inviteForm = { email: '', name: '', is_admin: false, permissions: [], can_view_contracts: false, can_view_invoices: false };
+                    this.expandedServices = [];
+                    this.loadUsers(); // Reload users list to show new pending invitation
+                } else {
+                    const error = await response.json();
+                    alert(error.detail || 'Failed to send invitation');
+                }
+            } catch (error) {
+                console.error('Failed to send invitation:', error);
+                alert('Failed to send invitation');
+            }
+        },
+
+        async inactivateUser(userId) {
+            if (!confirm('Are you sure you want to inactivate this user?')) return;
+
+            try {
+                const response = await fetch(`{{ module_base_url }}/api/v1/users/${userId}`, {
+                    method: 'DELETE',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    alert('User inactivated successfully');
+                    this.loadUsers();
+                } else {
+                    const error = await response.json();
+                    alert(error.detail || 'Failed to inactivate user');
+                }
+            } catch (error) {
+                console.error('Failed to inactivate user:', error);
+                alert('Failed to inactivate user');
+            }
+        },
+
+        async viewUserPermissions(user) {
+            this.editingUser = user;
+            this.showEditModal = true;
+            this.expandedEditServices = [];
+
+            // Load user's current permissions
+            try {
+                const response = await fetch(`{{ module_base_url }}/api/v1/users/${user.id}/service-permissions`);
+                if (response.ok) {
+                    const data = await response.json();
+                    // Transform backend permissions to edit format
+                    this.editPermissions = data.permissions.map(p => ({
+                        service_id: p.service_id,
+                        permission_id: p.permission_id,
+                        can_view: true, // Assuming true if permission exists
+                        can_create: true,
+                        can_update: true,
+                        can_delete: false
+                    }));
+                }
+            } catch (error) {
+                console.error('Failed to load user permissions:', error);
+            }
+        },
+
+        closeEditModal() {
+            this.showEditModal = false;
+            this.editingUser = null;
+            this.editPermissions = [];
+            this.expandedEditServices = [];
+        },
+
+        toggleEditServiceExpand(serviceId) {
+            const index = this.expandedEditServices.indexOf(serviceId);
+            if (index > -1) {
+                this.expandedEditServices.splice(index, 1);
+            } else {
+                this.expandedEditServices.push(serviceId);
+            }
+        },
+
+        isEditServiceExpanded(serviceId) {
+            return this.expandedEditServices.includes(serviceId);
+        },
+
+        hasEditPermission(serviceId) {
+            return this.editPermissions.some(p => p.service_id === serviceId);
+        },
+
+        hasEditServicePermission(serviceId, permission) {
+            const perm = this.editPermissions.find(p => p.service_id === serviceId);
+            return perm ? perm[permission] : false;
+        },
+
+        toggleEditServicePermission(serviceId, permission) {
+            let perm = this.editPermissions.find(p => p.service_id === serviceId);
+
+            if (!perm) {
+                // Create new permission entry
+                perm = {
+                    service_id: serviceId,
+                    can_view: false,
+                    can_create: false,
+                    can_update: false,
+                    can_delete: false
+                };
+                this.editPermissions.push(perm);
+            }
+
+            // Toggle the specific permission
+            perm[permission] = !perm[permission];
+
+            // Remove the permission if all flags are false
+            if (!perm.can_view && !perm.can_create && !perm.can_update && !perm.can_delete) {
+                const index = this.editPermissions.findIndex(p => p.service_id === serviceId);
+                if (index > -1) {
+                    this.editPermissions.splice(index, 1);
+                }
+            }
+        },
+
+        async savePermissions() {
+            if (!this.editingUser) return;
+
+            try {
+                // Update user name first
+                const updateResponse = await fetch(`{{ module_base_url }}/api/v1/users/${this.editingUser.id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: this.editingUser.name
+                    })
+                });
+
+                if (!updateResponse.ok) {
+                    const error = await updateResponse.json();
+                    throw new Error(error.detail || 'Failed to update user name');
+                }
+
+                // Get current permissions
+                const currentResponse = await fetch(`{{ module_base_url }}/api/v1/users/${this.editingUser.id}/service-permissions`);
+                const currentData = await currentResponse.json();
+                const currentPermissions = currentData.permissions || [];
+
+                // Determine which permissions to add and which to remove
+                const currentServiceIds = currentPermissions.map(p => p.service_id);
+                const newServiceIds = this.editPermissions.map(p => p.service_id);
+
+                // Remove permissions that are not in the new list
+                for (const perm of currentPermissions) {
+                    if (!newServiceIds.includes(perm.service_id)) {
+                        await fetch(`{{ module_base_url }}/api/v1/users/${this.editingUser.id}/service-permissions/${perm.service_id}`, {
+                            method: 'DELETE'
+                        });
+                    }
+                }
+
+                // Add new permissions
+                for (const perm of this.editPermissions) {
+                    if (!currentServiceIds.includes(perm.service_id)) {
+                        await fetch(`{{ module_base_url }}/api/v1/users/${this.editingUser.id}/service-permissions`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ service_id: perm.service_id })
+                        });
+                    }
+                }
+
+                alert('User updated successfully');
+                this.closeEditModal();
+                this.loadUsers();
+            } catch (error) {
+                console.error('Failed to save user:', error);
+                alert(error.message || 'Failed to save user');
+            }
+        },
+
+        async resendInvitation(userId) {
+            if (!confirm('Are you sure you want to resend the invitation? This will generate a new invitation token and the user status will be set to pending.')) {
+                return;
+            }
+
+            try {
+                // Use the user ID-based resend endpoint (works for all users)
+                const response = await fetch(`{{ module_base_url }}/api/v1/users/${userId}/resend-invitation`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert(`Invitation resent successfully to ${result.email}. User status has been set to pending.`);
+                    this.closeEditModal();
+                    this.loadUsers();
+                } else {
+                    const error = await response.json();
+                    alert(error.detail || 'Failed to resend invitation');
+                }
+            } catch (error) {
+                console.error('Failed to resend invitation:', error);
+                alert('Failed to resend invitation');
+            }
+        },
+
+        formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleString();
+        },
+
+        showDeleteConfirmation(user) {
+            this.deletingUser = user;
+            this.deleteConfirmEmail = '';
+            this.showDeleteModal = true;
+        },
+
+        closeDeleteModal() {
+            this.showDeleteModal = false;
+            this.deletingUser = null;
+            this.deleteConfirmEmail = '';
+        },
+
+        async confirmDelete() {
+            if (this.deleteConfirmEmail !== this.deletingUser.email) {
+                alert('Email confirmation does not match. Please type the exact email address.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`{{ module_base_url }}/api/v1/users/${this.deletingUser.id}/permanent`, {
+                    method: 'DELETE',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    alert('User permanently deleted successfully');
+                    this.closeDeleteModal();
+                    this.loadUsers();
+                } else {
+                    const error = await response.json();
+                    alert(error.detail || 'Failed to delete user');
+                }
+            } catch (error) {
+                console.error('Failed to delete user:', error);
+                alert('Failed to delete user');
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

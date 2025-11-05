@@ -1,0 +1,201 @@
+<!-- Domain Creation Wizard Modal -->
+<div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Background overlay -->
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" onclick="closeDomainWizard()"></div>
+        
+        <!-- Modal centering span -->
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        
+        <!-- Modal content -->
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <!-- Step 1: Domain Input -->
+            <div id="step-1" class="step-content">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9" />
+                            </svg>
+                        </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                                {{ 'domains.add_new_domain' | translate }}
+                            </h3>
+                            <div class="mt-4">
+                                <form id="domain-form">
+                                    <div class="mb-4">
+                                        <label for="domain-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                            {{ 'domains.domain_name' | translate }}
+                                        </label>
+                                        <input type="text" 
+                                               name="name" 
+                                               id="domain-name" 
+                                               required
+                                               placeholder="example.com"
+                                               class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                                        <p class="mt-1 text-xs text-gray-500">Enter your domain without www (e.g., example.com)</p>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="button" 
+                            onclick="createDomain()"
+                            class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        {{ 'domains.add_domain' | translate }}
+                    </button>
+                    <button type="button" 
+                            onclick="closeDomainWizard()"
+                            class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        {{ 'common.cancel' | translate }}
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Step 2: DNS Validation Instructions -->
+            <div id="step-2" class="step-content hidden">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                                Domain Added Successfully!
+                            </h3>
+                            <div class="mt-4">
+                                <p class="text-sm text-gray-600 mb-4">
+                                    Your domain <strong id="created-domain-name"></strong> has been added to your account. 
+                                    To activate it, please add the following DNS TXT record:
+                                </p>
+                                
+                                <div class="bg-gray-50 p-4 rounded-md border">
+                                    <div class="space-y-2">
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-500 uppercase tracking-wide">Record Type</label>
+                                            <div class="mt-1 font-mono text-sm text-gray-900">TXT</div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-500 uppercase tracking-wide">Record Name</label>
+                                            <div class="mt-1 font-mono text-sm text-gray-900" id="txt-record-name"></div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-500 uppercase tracking-wide">Record Value</label>
+                                            <div class="mt-1 font-mono text-sm text-gray-900 break-all" id="txt-record-value"></div>
+                                        </div>
+                                    </div>
+                                    <button type="button" 
+                                            onclick="copyValidationToken(event)"
+                                            class="mt-3 inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                        <svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                        </svg>
+                                        Copy Token
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="button" 
+                            onclick="closeDomainWizard()"
+                            class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let createdDomainId = null;
+
+function showStep(stepId) {
+    // Hide all steps
+    document.querySelectorAll('.step-content').forEach(step => {
+        step.classList.add('hidden');
+    });
+    // Show requested step
+    const step = document.getElementById(stepId);
+    if (step) {
+        step.classList.remove('hidden');
+    }
+}
+
+function createDomain() {
+    const form = document.getElementById('domain-form');
+    const formData = new FormData(form);
+    const domainData = Object.fromEntries(formData.entries());
+    
+    // Validate domain name
+    if (!domainData.name || !domainData.name.trim()) {
+        alert('Please enter a domain name');
+        return;
+    }
+    
+    // Create domain
+    fetch('{{ module_base_url }}/api/v1/domains/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            name: domainData.name.trim()
+        })
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.json().then(err => Promise.reject(err));
+        }
+        return response.json();
+    })
+    .then(domain => {
+        createdDomainId = domain.id;
+        // Show validation instructions
+        document.getElementById('created-domain-name').textContent = domain.name;
+        document.getElementById('txt-record-name').textContent = `_intesys-validation.${domain.name}`;
+        document.getElementById('txt-record-value').textContent = domain.dns_validation_token;
+        showStep('step-2');
+        
+        // Refresh the domains table
+        if (typeof htmx !== 'undefined') {
+            htmx.trigger(document.querySelector('[hx-get="{{ module_base_url }}/partials/domains-table-section"]'), 'refresh');
+        }
+    })
+    .catch(error => {
+        console.error('Error creating domain:', error);
+        if (error.detail) {
+            alert('Error: ' + error.detail);
+        } else {
+            alert('Error creating domain');
+        }
+    });
+}
+
+function closeDomainWizard() {
+    document.getElementById('modal-container').innerHTML = '';
+    // Refresh page if domain was created
+    if (createdDomainId) {
+        location.reload();
+    }
+}
+
+function copyValidationToken(event) {
+    const token = document.getElementById('txt-record-value').textContent;
+    navigator.clipboard.writeText(token).then(() => {
+        const button = event.currentTarget;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>Copied!';
+        setTimeout(() => {
+            button.innerHTML = originalText;
+        }, 2000);
+    });
+}
+</script>
